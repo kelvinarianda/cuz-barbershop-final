@@ -9,6 +9,7 @@ import serviceRoutes from './routes/services.js';
 import barberRoutes from './routes/barbers.js';
 import availabilityRoutes from './routes/availability.js';
 import bookingRoutes from './routes/bookings.js';
+import recommendationRoutes from './routes/recommendations.js';
 
 dotenv.config();
 
@@ -26,6 +27,7 @@ app.use('/api/capsters', barberRoutes); // Alias untuk Frontend
 app.use('/api/availability', availabilityRoutes);
 app.use('/api/slots', availabilityRoutes); // Alias untuk Frontend
 app.use('/api/bookings', bookingRoutes);
+app.use('/api/recommendations', recommendationRoutes);
 app.use('/api/webhooks', webhookRoutes);
 
 const PORT = process.env.PORT || 5000;
