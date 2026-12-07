@@ -5,6 +5,12 @@ import contoh from '@/data/mock/samples.json';
 import katalogGaya from '@/data/mock/galeri.json';
 import { createRecommendation, PAKAI_MOCK } from '@/lib/api';
 import { siapkanFoto } from '@/lib/foto';
+import {
+    LANDMARK_INDICES,
+    getFaceLandmarker,
+    validateImageBlob,
+    validateVideoFrame,
+} from '@/lib/mediapipeValidator';
 import { gsap, useGSAP, ScrollTrigger, MOTION_OK } from '@/lib/gsap';
 import Foto from './Foto';
 import PanduanWajah, { BENTUK_WAJAH } from './PanduanWajah';
@@ -15,6 +21,61 @@ const BATAS_TUNGGU = 45_000;
 
 // Foto contoh tiap gaya: dari hasil API, atau dicari di galeri berdasarkan nama.
 const fotoGaya = (g) => g?.photo_url || katalogGaya.find((x) => x.name.toLowerCase() === g?.name?.toLowerCase())?.photo_url || '';
+
+const GARIS_UKUR = [
+    [LANDMARK_INDICES.foreheadTop, LANDMARK_INDICES.chinBottom],
+    [LANDMARK_INDICES.leftForehead, LANDMARK_INDICES.rightForehead],
+    [LANDMARK_INDICES.leftCheekbone, LANDMARK_INDICES.rightCheekbone],
+    [LANDMARK_INDICES.leftCheekbone, LANDMARK_INDICES.leftJawCorner],
+    [LANDMARK_INDICES.leftJawCorner, LANDMARK_INDICES.chinBottom],
+    [LANDMARK_INDICES.rightCheekbone, LANDMARK_INDICES.rightJawCorner],
+    [LANDMARK_INDICES.rightJawCorner, LANDMARK_INDICES.chinBottom],
+];
+
+function gambarTitikWajah(kanvas, bingkaiEl, landmarks, srcW, srcH, cermin, valid) {
+    if (!kanvas || !bingkaiEl) return;
+    const rect = bingkaiEl.getBoundingClientRect();
+    kanvas.width = Math.round(rect.width);
+    kanvas.height = Math.round(rect.height);
+    const ctx = kanvas.getContext('2d');
+    ctx.clearRect(0, 0, kanvas.width, kanvas.height);
+    if (!landmarks || !srcW || !srcH) return;
+
+    const skala = Math.max(kanvas.width / srcW, kanvas.height / srcH);
+    const lebarGambar = srcW * skala;
+    const tinggiGambar = srcH * skala;
+    const geserX = (kanvas.width - lebarGambar) / 2;
+    const geserY = (kanvas.height - tinggiGambar) / 2;
+    const petakanX = (x) => geserX + (cermin ? 1 - x : x) * lebarGambar;
+    const petakanY = (y) => geserY + y * tinggiGambar;
+
+    ctx.fillStyle = valid ? 'rgba(237, 230, 218, 0.38)' : 'rgba(140, 131, 120, 0.35)';
+    for (const lm of landmarks) {
+        ctx.fillRect(petakanX(lm.x) - 1, petakanY(lm.y) - 1, 2, 2);
+    }
+
+    const titikUtama = (idx) => ({ x: petakanX(landmarks[idx].x), y: petakanY(landmarks[idx].y) });
+    ctx.strokeStyle = valid ? '#E3B36B' : '#8C8378';
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([4, 3]);
+    for (const [aIdx, bIdx] of GARIS_UKUR) {
+        const a = titikUtama(aIdx);
+        const b = titikUtama(bIdx);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = valid ? '#E3B36B' : '#8C8378';
+    for (const idx of Object.values(LANDMARK_INDICES)) {
+        const p = titikUtama(idx);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+    }
+}
 
 export default function CekGaya() {
     const [sumber, setSumber] = useState(null); // { sample } atau { photo, url }
@@ -33,16 +94,28 @@ export default function CekGaya() {
     const permintaan = useRef(null);
     const urutanFile = useRef(0);
     const [kamera, setKamera] = useState(false); // kotak kamera sedang menyala
+    const [statusKamera, setStatusKamera] = useState({
+        valid: false,
+        bolehPotret: false,
+        pesan: 'Posisikan wajah di dalam bingkai',
+    });
     const video = useRef(null);
+    const kanvasTitik = useRef(null);
     const aliran = useRef(null); // MediaStream kamera
     const inputSelfie = useRef(null);
     const sibuk = menunggu || menyiapkan;
     const tahap = menunggu ? 1 : hasil ? 2 : 0;
 
+    function bersihkanKanvas() {
+        const k = kanvasTitik.current;
+        if (k) k.getContext('2d').clearRect(0, 0, k.width, k.height);
+    }
+
     function tutupKamera() {
         aliran.current?.getTracks().forEach((t) => t.stop());
         aliran.current = null;
         setKamera(false);
+        bersihkanKanvas();
     }
 
     // Kamera baru menyala setelah pengguna menekan tombol, tidak otomatis saat halaman dibuka.
@@ -92,8 +165,91 @@ export default function CekGaya() {
     }
 
     useEffect(() => {
-        if (kamera && video.current && aliran.current) video.current.srcObject = aliran.current;
+        if (!kamera || !video.current || !aliran.current) return undefined;
+        video.current.srcObject = aliran.current;
+
+        let batal = false;
+        let rafId = null;
+        let deteksiTerakhir = 0;
+
+        setStatusKamera({
+            valid: false,
+            bolehPotret: false,
+            pesan: 'Menyiapkan pendeteksi titik wajah…',
+        });
+
+        getFaceLandmarker('VIDEO')
+            .then(() => {
+                if (batal) return;
+                const loop = async () => {
+                    if (batal || !video.current) return;
+                    const kini = performance.now();
+                    if (video.current.readyState >= 2 && kini - deteksiTerakhir >= 95) {
+                        deteksiTerakhir = kini;
+                        try {
+                            const cekWajah = await validateVideoFrame(video.current, kini);
+                            if (!batal) {
+                                gambarTitikWajah(
+                                    kanvasTitik.current,
+                                    bingkai.current,
+                                    cekWajah.landmarks,
+                                    video.current.videoWidth,
+                                    video.current.videoHeight,
+                                    true,
+                                    cekWajah.valid,
+                                );
+                                setStatusKamera({
+                                    valid: cekWajah.valid,
+                                    bolehPotret: cekWajah.valid,
+                                    pesan: cekWajah.message,
+                                });
+                            }
+                        } catch {
+                            if (!batal) {
+                                setStatusKamera({
+                                    valid: false,
+                                    bolehPotret: true,
+                                    pesan: 'Posisikan wajah di dalam bingkai',
+                                });
+                            }
+                        }
+                    }
+                    rafId = requestAnimationFrame(loop);
+                };
+                rafId = requestAnimationFrame(loop);
+            })
+            .catch(() => {
+                if (!batal) {
+                    setStatusKamera({
+                        valid: false,
+                        bolehPotret: true,
+                        pesan: 'Posisikan wajah di dalam bingkai',
+                    });
+                }
+            });
+
+        return () => {
+            batal = true;
+            if (rafId) cancelAnimationFrame(rafId);
+        };
     }, [kamera]);
+
+    useEffect(() => {
+        if (kamera) return;
+        if (sumber?.landmarks && sumber?.width && sumber?.height) {
+            gambarTitikWajah(
+                kanvasTitik.current,
+                bingkai.current,
+                sumber.landmarks,
+                sumber.width,
+                sumber.height,
+                false,
+                true,
+            );
+        } else {
+            bersihkanKanvas();
+        }
+    }, [kamera, sumber, tahap]);
 
     useEffect(() => () => {
         urutanFile.current += 1;
@@ -148,7 +304,21 @@ export default function CekGaya() {
         setMenyiapkan(true);
         try {
             const photo = await siapkanFoto(file);
-            if (urutan === urutanFile.current) ganti({ photo, url: URL.createObjectURL(photo) });
+            let infoWajah = {};
+            try {
+                const cekWajah = await validateImageBlob(photo);
+                if (!cekWajah.valid) throw Object.assign(new Error(cekWajah.message), { mediapipe: true });
+                infoWajah = {
+                    metrics: cekWajah.metrics,
+                    landmarks: cekWajah.landmarks,
+                    width: cekWajah.width,
+                    height: cekWajah.height,
+                };
+            } catch (errMp) {
+                if (errMp?.mediapipe) throw errMp;
+                // Jika CDN MediaPipe sedang gagal dimuat, tetap lanjutkan ke backend Gemini.
+            }
+            if (urutan === urutanFile.current) ganti({ photo, url: URL.createObjectURL(photo), ...infoWajah });
         } catch (err) {
             if (urutan !== urutanFile.current) return;
             setMenyiapkan(false);
@@ -179,10 +349,13 @@ export default function CekGaya() {
         permintaan.current = kontrol;
         const timer = setTimeout(() => kontrol.abort(), BATAS_TUNGGU);
         try {
-            const data = await createRecommendation(
-                sumber.photo ? { photo: sumber.photo } : { sample_id: sumber.sample.id },
-                kontrol.signal,
-            );
+            const muatan = sumber.photo
+                ? {
+                    photo: sumber.photo,
+                    ...(sumber.metrics && { face_metrics: JSON.stringify(sumber.metrics) }),
+                }
+                : { sample_id: sumber.sample.id };
+            const data = await createRecommendation(muatan, kontrol.signal);
             setPilih(0);
             setHasil(data);
         } catch {
@@ -226,22 +399,28 @@ export default function CekGaya() {
                                     <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 400 500" preserveAspectRatio="none" aria-hidden="true">
                                         <defs><mask id="lubang-wajah"><rect width="400" height="500" fill="white" /><ellipse cx="200" cy="215" rx="118" ry="155" fill="black" /></mask></defs>
                                         <rect width="400" height="500" fill="#121110" fillOpacity="0.55" mask="url(#lubang-wajah)" />
-                                        <ellipse cx="200" cy="215" rx="118" ry="155" fill="none" stroke="#E3B36B" strokeWidth="3" strokeDasharray="10 8" />
+                                        <ellipse cx="200" cy="215" rx="118" ry="155" fill="none" stroke={statusKamera.valid ? '#E3B36B' : '#8C8378'} strokeWidth="3" strokeDasharray={statusKamera.valid ? undefined : '10 8'} />
                                     </svg>
-                                    <p className="absolute inset-x-0 bottom-5 px-4 text-center text-sm font-bold">Posisikan wajah di dalam bingkai</p>
+                                    <p className={`absolute inset-x-0 bottom-5 px-4 text-center text-sm font-bold ${statusKamera.valid ? 'text-brass' : 'text-cream'}`}>{statusKamera.pesan}</p>
                                 </>
                             )}
                             {!kamera && (sumber?.url ? <img src={sumber.url} alt="Foto yang kamu pilih" className="h-full w-full object-cover" /> : sumber?.sample?.photo_url ? <Foto src={sumber.sample.photo_url} alt={sumber.sample.name} /> : null)}
+                            <canvas ref={kanvasTitik} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
                             {!kamera && !(sumber?.url || sumber?.sample?.photo_url) && <div className="absolute inset-0 flex items-center justify-center"><PanduanWajah bentuk={sumber?.sample?.name} className={`h-[68%] text-brass ${sumber ? '' : '-mt-14'}`} /></div>}
                             {!kamera && !sumber && !menyiapkan && <label htmlFor="foto-cek" className="absolute inset-0 z-10 flex cursor-pointer items-end justify-center p-6 text-center font-bold hover:text-brass">Seret foto ke sini, atau tekan untuk memilih</label>}
-                            {menyiapkan && <p className="absolute inset-x-0 bottom-6 text-center">Menyiapkan foto…</p>}
+                            {menyiapkan && <p className="absolute inset-x-0 bottom-6 text-center">Memeriksa wajah…</p>}
                             {menunggu && <><span className="garis-pindai absolute inset-x-0 top-0 h-1 bg-brass motion-reduce:hidden" aria-hidden="true" /><span className="pointer-events-none absolute inset-0 bg-[linear-gradient(#E3B36B33_1px,transparent_1px),linear-gradient(90deg,#E3B36B33_1px,transparent_1px)] bg-[size:28px_28px]" aria-hidden="true" /></>}
                         </div>
                         {kamera && (
                             <div className="mt-4 flex justify-center gap-3">
-                                <button type="button" onClick={potret} className="btn !min-h-12 px-7">Potret</button>
+                                <button type="button" disabled={!statusKamera.bolehPotret} onClick={potret} className="btn !min-h-12 px-7 disabled:opacity-50">Potret</button>
                                 <button type="button" onClick={tutupKamera} className="btn-garis !min-h-12">Tutup kamera</button>
                             </div>
+                        )}
+                        {!kamera && !menunggu && sumber?.metrics && (
+                            <p className="mt-3 text-center text-xs text-mute">
+                                {sumber.metrics.landmark_count} titik wajah terbaca · Rasio {sumber.metrics.length_to_width_ratio} · Sudut rahang {sumber.metrics.jaw_angle_deg}°
+                            </p>
                         )}
                         <p role="status" className="mt-4 min-h-6 text-center text-mute">{menunggu ? 'Sedang mengecek bentuk wajah…' : ''}</p>
                     </div>
