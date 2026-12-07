@@ -1,0 +1,23 @@
+[
+  {
+    "id": 1,
+    "name": "Potong Rambut",
+    "description": "Konsultasi gaya, potong, keramas, lalu styling pakai pomade.",
+    "duration_minutes": 30,
+    "price": 35000
+  },
+  {
+    "id": 2,
+    "name": "Potong Komplit",
+    "description": "Potong rambut, keramas, pijat kepala dan bahu, plus hot towel.",
+    "duration_minutes": 45,
+    "price": 50000
+  },
+  {
+    "id": 3,
+    "name": "Cukur Jenggot",
+    "description": "Rapikan jenggot dan kumis dengan handuk hangat dan pisau cukur.",
+    "duration_minutes": 20,
+    "price": 25000
+  }
+]

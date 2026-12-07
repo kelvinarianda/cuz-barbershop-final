@@ -1,0 +1,36 @@
+{
+  "fitur": [
+    "Konsultasi gaya",
+    "Potong rambut",
+    "Keramas",
+    "Styling pomade",
+    "Pijat kepala dan bahu",
+    "Handuk hangat",
+    "Rapikan jenggot dan kumis"
+  ],
+  "isi": {
+    "1": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "2": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "3": [
+      5,
+      6
+    ]
+  },
+  "cocok": {
+    "1": "Buat potong rutin",
+    "2": "Buat yang mau santai",
+    "3": "Buat merapikan wajah"
+  }
+}

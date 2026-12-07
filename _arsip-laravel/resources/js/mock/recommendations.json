@@ -1,0 +1,23 @@
+{
+  "face_shape": "[BENTUK WAJAH]",
+  "styles": [
+    {
+      "hairstyle_id": 1,
+      "name": "[GAYA 1]",
+      "reason": "[ALASAN GAYA 1]",
+      "photo_url": ""
+    },
+    {
+      "hairstyle_id": 2,
+      "name": "[GAYA 2]",
+      "reason": "[ALASAN GAYA 2]",
+      "photo_url": ""
+    },
+    {
+      "hairstyle_id": 3,
+      "name": "[GAYA 3]",
+      "reason": "[ALASAN GAYA 3]",
+      "photo_url": ""
+    }
+  ]
+}

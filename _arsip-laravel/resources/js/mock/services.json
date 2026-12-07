@@ -1,0 +1,23 @@
+[
+  {
+    "id": 1,
+    "name": "[LAYANAN 1]",
+    "description": "[DESKRIPSI LAYANAN 1]",
+    "duration_minutes": 0,
+    "price": 0
+  },
+  {
+    "id": 2,
+    "name": "[LAYANAN 2]",
+    "description": "[DESKRIPSI LAYANAN 2]",
+    "duration_minutes": 0,
+    "price": 0
+  },
+  {
+    "id": 3,
+    "name": "[LAYANAN 3]",
+    "description": "[DESKRIPSI LAYANAN 3]",
+    "duration_minutes": 0,
+    "price": 0
+  }
+]

@@ -1,0 +1,23 @@
+{
+  "face_shape": "Oval",
+  "styles": [
+    {
+      "hairstyle_id": 3,
+      "name": "Side Part",
+      "reason": "Belahan samping bikin wajah oval terlihat rapi dan tegas. Pas buat kuliah, kerja, atau acara resmi.",
+      "photo_url": "/images/galeri/side-part.webp"
+    },
+    {
+      "hairstyle_id": 1,
+      "name": "Low Fade",
+      "reason": "Samping menipis halus dari bawah, atas tetap bervolume. Proporsi wajah oval jadi makin seimbang.",
+      "photo_url": "/images/galeri/low-fade.webp"
+    },
+    {
+      "hairstyle_id": 4,
+      "name": "Mid Fade",
+      "reason": "Lebih rapi dan segar, gampang dirawat. Tiap 3 minggu tinggal rapikan sampingnya.",
+      "photo_url": "/images/galeri/mid-fade.webp"
+    }
+  ]
+}

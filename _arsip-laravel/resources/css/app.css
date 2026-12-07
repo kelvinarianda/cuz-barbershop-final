@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    html { scroll-padding-top: 4.5rem; }
+    body { @apply bg-ink font-sans text-cream antialiased; }
+    :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+    [x-cloak] { display: none !important; }
+
+    @media (prefers-reduced-motion: no-preference) {
+        html { scroll-behavior: smooth; }
+    }
+}
+
+@layer components {
+    .judul { @apply font-display font-black uppercase leading-display; }
+    .label { @apply text-xs font-bold uppercase tracking-label; }
+    .btn { @apply inline-flex min-h-11 items-center justify-center rounded bg-brass px-5 text-sm font-bold text-ink motion-safe:transition-colors hover:bg-cream; }
+
+    .lewati { @apply btn fixed left-4 top-3 z-50 -translate-y-20 focus:translate-y-0; }
+}

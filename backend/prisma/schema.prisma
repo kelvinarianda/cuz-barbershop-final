@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// 1. Tabel Admin (Hanya untuk login dashboard)
+model Admin {
+  id       Int    @id @default(autoincrement())
+  name     String
+  email    String @unique
+  password String
+}
+
+// 2. Tabel Barber/Capster
+model Barber {
+  id       Int    @id @default(autoincrement())
+  name     String 
+  isActive Boolean @default(true) 
+  
+  bookings Booking[]
+}
+
+// 3. Tabel Layanan
+model Service {
+  id       Int    @id @default(autoincrement())
+  name     String
+  price    Int
+  duration Int    
+  
+  bookings Booking[]
+}
+
+// 4. Tabel Booking
+model Booking {
+  id            Int      @id @default(autoincrement())
+  bookingCode   String   @unique
+  customerName  String
+  customerPhone String
+  bookingDate   DateTime 
+  startTime     String   
+  endTime       String   
+  
+  paymentMethod String   
+  paymentProof  String?  
+  
+  status        String   @default("PENDING") 
+  
+  serviceId     Int
+  service       Service  @relation(fields: [serviceId], references: [id])
+  
+  barberId      Int
+  barber        Barber   @relation(fields: [barberId], references: [id])
+  
+  createdAt     DateTime @default(now())
+}

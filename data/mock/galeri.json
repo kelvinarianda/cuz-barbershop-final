@@ -1,0 +1,38 @@
+[
+  {
+    "id": 1,
+    "name": "Low Fade",
+    "capster": "Fahmi",
+    "photo_url": "/images/galeri/low-fade.webp"
+  },
+  {
+    "id": 2,
+    "name": "Fade + Garis Desain",
+    "capster": "Pita",
+    "photo_url": "/images/galeri/fade-garis.webp"
+  },
+  {
+    "id": 3,
+    "name": "Side Part",
+    "capster": "Kelvin",
+    "photo_url": "/images/galeri/side-part.webp"
+  },
+  {
+    "id": 4,
+    "name": "Mid Fade",
+    "capster": "Fahmi",
+    "photo_url": "/images/galeri/mid-fade.webp"
+  },
+  {
+    "id": 5,
+    "name": "Line Up",
+    "capster": "Pita",
+    "photo_url": "/images/galeri/line-up.webp"
+  },
+  {
+    "id": 6,
+    "name": "Buzz Cut",
+    "capster": "Kelvin",
+    "photo_url": "/images/galeri/buzz-cut.webp"
+  }
+]

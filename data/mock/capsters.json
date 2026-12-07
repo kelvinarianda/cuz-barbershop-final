@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1,
+    "name": "Fahmi",
+    "specialty": "Fade dan skin fade",
+    "photo_url": "/images/capster/fahmi.webp"
+  },
+  {
+    "id": 2,
+    "name": "Kelvin",
+    "specialty": "Potongan klasik dan cukur jenggot",
+    "photo_url": "/images/capster/kelvi.webp"
+  },
+  {
+    "id": 3,
+    "name": "Pita",
+    "specialty": "Two block, comma hair, dan potongan anak",
+    "photo_url": "/images/capster/pita.webp"
+  }
+]

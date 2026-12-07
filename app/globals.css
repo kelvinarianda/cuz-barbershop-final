@@ -1,0 +1,188 @@
+@import "tailwindcss" source(none);
+@config "../tailwind.config.js";
+@source "../app";
+@source "../components";
+@source "../lib";
+
+/* daisyUI hanya dipakai di panel staf. Awalan d- mencegah bentrok dengan .btn dan .label situs. */
+@plugin "daisyui" {
+    themes: false;
+    prefix: d-;
+    logs: false;
+    include: drawer, menu, stat, table, fieldset, label, input, select, textarea, modal, badge, alert, button, toggle, card, tab, join;
+    exclude: rootscrollgutter, rootscrolllock, rootcolor, scrollbar;
+}
+@plugin "daisyui/theme" {
+    name: "cuz";
+    default: false;
+    color-scheme: dark;
+    --color-base-100: #121110;
+    --color-base-200: #1B1917;
+    --color-base-300: #3A3631;
+    --color-base-content: #EDE6DA;
+    --color-primary: #E3B36B;
+    --color-primary-content: #121110;
+    --color-secondary: #EDE6DA;
+    --color-secondary-content: #121110;
+    --color-accent: #E3B36B;
+    --color-accent-content: #121110;
+    --color-neutral: #2A2724;
+    --color-neutral-content: #EDE6DA;
+    --color-info: #8FBCE0;
+    --color-info-content: #121110;
+    --color-success: #7FD1A5;
+    --color-success-content: #121110;
+    --color-warning: #E3B36B;
+    --color-warning-content: #121110;
+    --color-error: #E08B7D;
+    --color-error-content: #121110;
+    --radius-selector: 6px;
+    --radius-field: 6px;
+    --radius-box: 8px;
+    --size-selector: 0.25rem;
+    --size-field: 0.275rem;
+    --border: 1px;
+    --depth: 0;
+    --noise: 0;
+}
+@custom-variant hover (&:hover);
+
+@layer base {
+    *, ::after, ::before, ::backdrop, ::file-selector-button { border-color: #2A2724; }
+    button:not(:disabled), [role='button']:not(:disabled) { cursor: pointer; }
+}
+
+@layer base {
+    html { scroll-padding-top: 4.5rem; }
+    body { @apply bg-ink font-sans text-cream antialiased; }
+    /* Cincin krem dan hitam: terlihat di latar gelap, krem, maupun kuningan. */
+    :focus-visible { outline: 2px solid theme(colors.cream); outline-offset: 0; box-shadow: 0 0 0 4px theme(colors.ink.DEFAULT); }
+
+    [data-theme='cuz'] :focus-visible { outline: 2px solid #E3B36B; outline-offset: 2px; box-shadow: none; }
+    [tabindex='-1']:focus-visible { outline: none; box-shadow: none; }
+
+    @media (prefers-reduced-motion: no-preference) {
+        html { scroll-behavior: smooth; }
+    }
+}
+
+@layer components {
+    .judul { @apply font-display font-black uppercase leading-display; }
+    .label { @apply text-xs font-bold uppercase tracking-label; }
+    .btn { @apply inline-flex min-h-11 items-center justify-center rounded-full bg-brass px-5 text-sm font-bold text-ink motion-safe:transition-colors hover:bg-cream; }
+    .btn-garis { @apply inline-flex min-h-11 items-center justify-center rounded-full border border-dim px-5 text-sm font-bold text-cream motion-safe:transition-colors hover:border-brass hover:text-brass; }
+
+    .btn-gelap { @apply inline-flex min-h-12 items-center justify-center rounded-full bg-ink px-5 text-sm font-bold text-cream motion-safe:transition-colors enabled:hover:bg-line-2 disabled:opacity-60; }
+
+    .tombol-bayar { transition: none !important; }
+
+    .lewati { @apply inline-flex min-h-11 items-center rounded bg-brass px-5 text-sm font-bold text-ink fixed left-4 top-3 z-50 -translate-y-20 focus:translate-y-0; }
+}
+
+/* Atribut data-* dipasang script di layout.jsx sebelum halaman digambar.
+   Tanpa JavaScript, intro tidak pernah muncul dan judul langsung tampil. */
+.intro { display: none; }
+html[data-intro='putar'] .intro { display: grid; animation: intro-tutup 0s 4s forwards; }
+html[data-intro='putar'] .intro-isi { visibility: hidden; }
+html[data-gerak] .hero-judul { visibility: hidden; animation: judul-tampil 0s 4s forwards; }
+
+html.modal-buka { overflow: hidden; }
+.modal-booking::backdrop { background: rgb(18 17 16 / 0.85); }
+html.lenis { scroll-behavior: auto; height: auto; }
+/* Galeri tanpa garis scroll: posisi ditunjukkan titik di bawahnya. */
+.rel-galeri { scrollbar-width: none; }
+.rel-galeri::-webkit-scrollbar { display: none; }
+
+
+@media print {
+    header, footer, .intro, .lewati, main .btn, main .btn-garis { display: none !important; }
+    body { background: #fff; color: #121110; }
+}
+
+/* Tombol utama: krem menyapu dari kiri, seperti handuk di kursi. Tombol bayar sengaja diam. */
+.btn:not(.tombol-bayar) { background-image: linear-gradient(#EDE6DA, #EDE6DA); background-repeat: no-repeat; background-size: 0 100%; }
+@media (prefers-reduced-motion: no-preference) {
+    .btn:not(.tombol-bayar) { transition: background-size 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+    .btn:not(.tombol-bayar):active, .btn-garis:active { transform: scale(0.97); }
+}
+.btn:not(.tombol-bayar):hover { background-color: #E3B36B; background-size: 100% 100%; }
+
+/* Penanda menu: garis kuningan di bawah halaman atau bagian yang sedang dibuka. */
+.nav-link { position: relative; }
+.nav-link::after { content: ''; position: absolute; inset: auto 0 0; height: 3px; background: #E3B36B; transform: scaleX(0); transform-origin: left; }
+.nav-link[aria-current]::after { transform: scaleX(1); }
+.nav-link[aria-current] { color: #E3B36B; }
+@media (prefers-reduced-motion: no-preference) { .nav-link::after { transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); } }
+
+/* Ruang ekstra agar ekor koma tidak terpotong mask SplitText. */
+.baris-mask { padding-bottom: 0.12em; margin-bottom: -0.12em; }
+
+/* Cadangan kalau JavaScript gagal dimuat. */
+@keyframes intro-tutup { to { visibility: hidden; } }
+@keyframes judul-tampil { to { visibility: visible; } }
+
+@media (prefers-reduced-motion: reduce) {
+    [data-theme='cuz'], [data-theme='cuz'] * { transition-duration: 0s !important; animation-duration: 0s !important; }
+    html[data-intro] .intro { display: none; }
+    html[data-gerak] .hero-judul { visibility: visible; }
+}
+
+/* Foto latar tanpa tepi kotak: memudar ke latar. */
+.foto-pudar { -webkit-mask-image: radial-gradient(ellipse 70% 75% at 60% 50%, #000 35%, transparent 78%); mask-image: radial-gradient(ellipse 70% 75% at 60% 50%, #000 35%, transparent 78%); }
+
+/* Muncul saat digulir. Kelas hanya dipasang oleh GerakGulir kalau gerak diizinkan. */
+.muncul-jalan { transition: opacity 1.1s cubic-bezier(0.16, 1, 0.3, 1), translate 1.1s cubic-bezier(0.16, 1, 0.3, 1), rotate 1.1s cubic-bezier(0.16, 1, 0.3, 1), scale 1.1s cubic-bezier(0.16, 1, 0.3, 1); }
+.muncul-awal { opacity: 0; translate: 0 28px; }
+.muncul-awal[data-muncul='kiri'] { translate: -36px 0; }
+.muncul-awal[data-muncul='kanan'] { translate: 36px 0; }
+.muncul-awal[data-muncul='putar'] { translate: 0 28px; }
+.muncul-awal[data-muncul='zoom'] { translate: 0 28px; scale: 0.97; }
+main section { overflow-x: clip; }
+
+/* Film di halaman masuk dan slider hero. */
+@keyframes dorong { from { transform: scale(1); } to { transform: scale(1.14); } }
+@keyframes kedip { 50% { opacity: 0.15; } }
+@keyframes goyang { 25% { transform: translate(3px, -2px); } 50% { transform: translate(-2px, 3px); } 75% { transform: translate(2px, 2px); } }
+@media (prefers-reduced-motion: no-preference) {
+    .dorong { animation: dorong 9s ease-out both; }
+    .kedip { animation: kedip 1.4s steps(2) infinite; }
+    .goyang { animation: goyang 7s ease-in-out infinite; }
+    .masuk-panel { animation: masuk-panel 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+}
+@keyframes masuk-panel { from { opacity: 0; transform: translateY(14px); } }
+
+.kata-mask { padding-bottom: 0.12em; margin-bottom: -0.12em; }
+
+@keyframes isi-tab { from { width: 0; } to { width: 100%; } }
+.isi-tab { width: 100%; }
+@media (prefers-reduced-motion: no-preference) { .isi-tab { animation: isi-tab linear both; } }
+
+/* Panel admin gelap: kilau tipis di tepi atas kartu. */
+.kartu-staf { background-image: linear-gradient(180deg, rgb(237 230 218 / 0.035), transparent 40%); }
+.panel-staf .d-btn:not(.d-btn-primary):not(.d-btn-ghost):not(.d-btn-error) { background: #2A2724; border-color: #3A3631; color: #EDE6DA; }
+.panel-staf .d-btn-outline { background: transparent !important; }
+.panel-staf .d-input, .panel-staf .d-select, .panel-staf .d-textarea { background: #121110; border-color: #3A3631; }
+.panel-staf .d-toggle:checked { color: #E3B36B; }
+
+/* HP: tombol melayang lebih kecil dan menyingkir saat menggulir ke bawah, muncul lagi saat menggulir ke atas. */
+@media (max-width: 767px) {
+    .chat-cuz { bottom: max(0.75rem, env(safe-area-inset-bottom)); right: 0.75rem; gap: 0.5rem; transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s; }
+    .chat-cuz .fab-wa, .chat-cuz .fab-chat { width: 2.75rem; height: 2.75rem; }
+    .chat-cuz .fab-wa svg { width: 1.4rem; height: 1.4rem; }
+    .chat-cuz[data-gulir='turun'] { transform: translateX(calc(100% + 1rem)); opacity: 0; pointer-events: none; }
+}
+@media (prefers-reduced-motion: reduce) { .chat-cuz { transition: none; } }
+
+/* Judul yang bergeser mengikuti guliran tidak boleh memunculkan guliran ke samping. */
+main { overflow-x: clip; }
+
+/* Asisten Cuz: panel muncul dari pojok, gelembung naik pelan, titik mengetik. */
+.panel-chat { transform-origin: bottom right; animation: chat-buka 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+.gelembung { animation: chat-masuk 0.45s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.titik-ketik span { width: 6px; height: 6px; border-radius: 9999px; background: #E3B36B; animation: chat-titik 1.1s ease-in-out infinite; }
+.titik-ketik span:nth-child(2) { animation-delay: 0.15s; }
+.titik-ketik span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes chat-buka { from { opacity: 0; transform: translateY(12px) scale(0.96); } }
+@keyframes chat-masuk { from { opacity: 0; transform: translateY(8px); } }
+@keyframes chat-titik { 0%, 60%, 100% { opacity: 0.35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .panel-chat, .gelembung, .titik-ketik span { animation: none; } }

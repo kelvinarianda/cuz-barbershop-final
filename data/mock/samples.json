@@ -1,0 +1,12 @@
+[
+  {
+    "id": 1,
+    "name": "Contoh wajah 1",
+    "photo_url": "/images/contoh/wajah-1.webp"
+  },
+  {
+    "id": 2,
+    "name": "Contoh wajah 2",
+    "photo_url": "/images/contoh/wajah-2.webp"
+  }
+]

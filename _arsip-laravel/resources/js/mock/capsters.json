@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1,
+    "name": "[CAPSTER 1]",
+    "specialty": "[KEAHLIAN CAPSTER 1]",
+    "photo_url": ""
+  },
+  {
+    "id": 2,
+    "name": "[CAPSTER 2]",
+    "specialty": "[KEAHLIAN CAPSTER 2]",
+    "photo_url": ""
+  },
+  {
+    "id": 3,
+    "name": "[CAPSTER 3]",
+    "specialty": "[KEAHLIAN CAPSTER 3]",
+    "photo_url": ""
+  }
+]

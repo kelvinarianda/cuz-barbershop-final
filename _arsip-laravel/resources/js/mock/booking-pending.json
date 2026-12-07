@@ -1,0 +1,9 @@
+{
+  "booking_code": "CUZ-MOCK-001",
+  "status": "pending",
+  "service": "[LAYANAN 1]",
+  "capster": "[CAPSTER 1]",
+  "date": "2026-12-15",
+  "time": "10:00",
+  "total": 0
+}
