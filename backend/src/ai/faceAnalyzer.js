@@ -138,17 +138,34 @@ const RESPONSE_SCHEMA = {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function generateWithRetry(ai, params, maxRetries = 2) {
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+const FALLBACK_MODELS = [
+  'gemini-3.1-flash-lite',
+  'gemini-3.5-flash-lite',
+  'gemini-flash-lite-latest',
+];
+
+async function generateWithFailover(ai, primaryModel, requestPayload) {
+  const candidateModels = [...new Set([primaryModel, ...FALLBACK_MODELS].filter(Boolean))];
+  let lastError;
+
+  for (let i = 0; i < candidateModels.length; i++) {
+    const candidate = candidateModels[i];
     try {
-      return await ai.models.generateContent(params);
+      return await ai.models.generateContent({
+        ...requestPayload,
+        model: candidate,
+      });
     } catch (err) {
+      lastError = err;
       const status = err?.status ?? err?.code;
-      const isTransient = status === 503 || status === 429;
-      if (!isTransient || attempt === maxRetries) throw err;
-      await sleep(1200 * (attempt + 1));
+      const canFailover = status === 503 || status === 429 || status === 404;
+      if (!canFailover || i === candidateModels.length - 1) throw err;
+      console.warn(`[Gemini Failover] ${candidate} sedang sibuk (${status}), beralih otomatis ke ${candidateModels[i + 1]}...`);
+      await sleep(400);
     }
   }
+
+  throw lastError;
 }
 
 export async function analyzeFace({
@@ -182,8 +199,7 @@ export async function analyzeFace({
 
   const normalizedMetrics = normalizeFaceMetrics(faceMetrics);
   const ai = new GoogleGenAI({ apiKey });
-  const response = await generateWithRetry(ai, {
-    model,
+  const response = await generateWithFailover(ai, model, {
     contents: [
       {
         inlineData: {
