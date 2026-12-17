@@ -14,6 +14,7 @@ var h=document.documentElement;
 if(!matchMedia('(prefers-reduced-motion: no-preference)').matches)return;
 h.dataset.gerak='';
 if(location.pathname!=='/')return;
+try{if(sessionStorage.getItem('cuz-intro'))return;sessionStorage.setItem('cuz-intro','1');}catch(e){}
 h.dataset.intro='putar';
 })()`;
 
